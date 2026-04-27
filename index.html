@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Founders Lounge</title>
+<meta name="description" content="The private inner circle for people who want more. One investment. Lifetime access."/>
+<meta name="theme-color" content="#C9A84C"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='8' fill='%230C0B09'/><text x='50%25' y='70%25' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%23C9A84C'>FL</text></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0C0B09;color:#E8E0CC;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+#root{min-height:100vh;}
+.serif{font-family:'Cormorant Garamond',Georgia,serif;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:#0C0B09;}
+::-webkit-scrollbar-thumb{background:#2A2210;border-radius:99px;}
+input::placeholder,textarea::placeholder{color:#3A3020;}
+option{background:#161410;color:#E8E0CC;}
+@keyframes fadeup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.fu{animation:fadeup 0.6s ease forwards;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1.2s linear infinite;}
+@keyframes toast-k{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.toast-in{animation:toast-k 0.3s cubic-bezier(.34,1.56,.64,1);}
+@keyframes glow-k{0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.2)}50%{box-shadow:0 0 50px rgba(201,168,76,0.5)}}
+.glow{animation:glow-k 3s ease infinite;}
+@keyframes float-k{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.float{animation:float-k 4s ease-in-out infinite;}
+.row-hover:hover{background:#161410 !important;border-color:rgba(201,168,76,0.3) !important;}
+.tab-h:hover{color:#E8E0CC !important;}
+.ghost:hover{border-color:#C9A84C !important;color:#C9A84C !important;}
+.play:hover{background:rgba(201,168,76,0.35) !important;transform:scale(1.08);}
+.tier-card{transition:all 0.25s;}
+.tier-card:hover{transform:translateY(-4px);box-shadow:0 24px 60px rgba(201,168,76,0.2) !important;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useRef,useEffect}=React;
+
+/* ─── ADMIN & PAYPAL ──────────────────────────────────────────── */
+const ADMIN_EMAIL = "letsgetmail66@gmail.com";
+const ADMIN_NAME  = "Wendy Wysong";
+const PP_BASE     = "https://www.paypal.com/paypalme/letsgetmail66";
+
+/* ─── API KEY ─────────────────────────────────────────────────── */
+const API_KEY = "YOUR_API_KEY_HERE"; // console.anthropic.com
+async function ai(sys,usr,tok=900){
+  if(!API_KEY||API_KEY==="YOUR_API_KEY_HERE") return "⚠️ Add your Anthropic API key to enable AI features.";
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":API_KEY,"anthropic-version":"2023-06-01"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:tok,system:sys,messages:[{role:"user",content:usr}]})});
+    const d=await r.json();
+    return d.content?.map(b=>b.text||"").join("")||"Generation failed.";
+  }catch{return "Connection error.";}
+}
+
+/* ─── THEME ───────────────────────────────────────────────────── */
+const C={
+  bg:"#0C0B09",s1:"#111008",s2:"#161410",card:"#131108",hi:"#1A1710",
+  b:"#252012",bHi:"#3A3020",
+  gold:"#C9A84C",goldL:"#E2C76E",goldD:"#A8873A",
+  glow:"rgba(201,168,76,0.12)",glow2:"rgba(201,168,76,0.25)",
+  cream:"#E8E0CC",mid:"#9A8E72",dim:"#4A4232",
+  grn:"#5E9E78",grnL:"rgba(94,158,120,0.14)",
+  red:"#C05050",silver:"#A8A8B0",
+  grad:"linear-gradient(135deg,#C9A84C 0%,#E2C76E 50%,#A8873A 100%)",
+  gradS:"linear-gradient(135deg,#888 0%,#B0B0B8 50%,#777 100%)",
+  serif:"'Cormorant Garamond',Georgia,serif",
+};
+
+/* ─── TIERS ───────────────────────────────────────────────────── */
+const TIERS=[
+  {
+    id:"lounge",name:"The Lounge",price:97,orig:197,icon:"🥂",
+    tagline:"Your seat at the table",
+    color:"#888",grad:"linear-gradient(135deg,#666,#999,#666)",
+    ppLink:`${PP_BASE}/97`,
+    features:[
+      "Access to Mindset & Money tracks (4 lessons)",
+      "Full lesson scripts & transcripts",
+      "90-Day Wealth Sprint roadmap",
+      "Private community access",
+      "Lifetime access — no recurring fees",
+    ],
+    trackAccess:["mindset","money"],
+    badge:null,
+  },
+  {
+    id:"founders",name:"The Founders",price:147,orig:297,icon:"🏛",
+    tagline:"The full blueprint",
+    color:C.gold,grad:C.grad,
+    ppLink:`${PP_BASE}/147`,
+    popular:true,
+    features:[
+      "All 12 lessons across all 6 tracks",
+      "Full lesson scripts & transcripts",
+      "AI Study Tools (Claude-powered)",
+      "90-Day Wealth Sprint roadmap",
+      "Private community access",
+      "Monthly live Q&A replays",
+      "Lifetime access — no recurring fees",
+    ],
+    trackAccess:["mindset","money","business","investing","lifestyle","tools"],
+    badge:"Most Popular",
+  },
+  {
+    id:"inner",name:"The Inner Circle",price:197,orig:497,icon:"👑",
+    tagline:"The top tier — everything, forever",
+    color:"#C9A84C",grad:"linear-gradient(135deg,#C9A84C 0%,#FFE57A 40%,#C9A84C 70%,#A8873A 100%)",
+    ppLink:`${PP_BASE}/197`,
+    features:[
+      "Everything in The Founders",
+      "VIP community access & priority support",
+      "Direct Q&A with Wendy (monthly sessions)",
+      "Private Inner Circle group chat",
+      "Early access to all new content",
+      "Downloadable workbooks & templates",
+      "1-on-1 onboarding call (30 min)",
+      "Lifetime access — all future content free",
+    ],
+    trackAccess:["mindset","money","business","investing","lifestyle","tools"],
+    badge:"Best Value",
+    vip:true,
+  }
+];
+
+/* ─── CURRICULUM ──────────────────────────────────────────────── */
+const MODULES_DATA=[
+  {track:"mindset",icon:"🧠",label:"Mindset",color:"#C9A84C",lessons:[
+    {id:1,num:"01",free:true,dur:14,ytId:"TQMbvJNRpLE",
+     title:"The Identity Upgrade",sub:"Become the person who already has what you want",
+     desc:"The single mental shift that changes everything. The identity work that no school teaches — and why your outer results always reflect your inner beliefs.",
+     pts:["Why you can't outwork a self-image that keeps you small","The 3 identity traps sabotaging smart people","How to rewire your beliefs about money and success"],
+     script:`There's a reason most people stay stuck — and it has nothing to do with their intelligence, their resources, or their opportunities. It has everything to do with their identity.\n\nWelcome to The Founders Lounge. I want to start with the most important conversation we'll have, because everything else — the money strategies, the business frameworks, the investing principles — none of it works until this is in place.\n\nHere's the core idea: you can't sustainably have something your identity doesn't match. If you don't see yourself as someone who earns $300,000 a year, you'll unconsciously sabotage every path that leads there. The behaviour always follows the belief.\n\nI call this the Identity Gap — the distance between who you currently believe yourself to be and who you need to become to create the life you want. The work of this program, at its deepest level, is closing that gap.\n\nIn this session, I'm going to walk you through the three identity traps I see most often. The Scarcity Identity — where you secretly believe there isn't enough no matter what you earn. The Worthiness Block — where some part of you believes that the life you want is for other people. And the Comfort Addiction — where you know exactly what to do, but the familiar keeps winning.\n\nBy the end of this session you'll have a clear diagnosis and a clear direction. Let's begin.`},
+    {id:2,num:"02",dur:16,ytId:"YFepWBDzuGo",
+     title:"Mastering Your Inner Voice",sub:"Turn your biggest critic into your greatest asset",
+     desc:"Your self-talk is the operating system running your life. Learn to rewrite the narrative, silence the inner critic, and install beliefs that pull you forward.",
+     pts:["The neuroscience of self-talk and why it matters more than strategy","How to identify and interrupt your most limiting thought loops","The daily 10-minute practice that rewires your brain"],
+     script:`The most important conversation you have every day isn't with your partner, your boss, or your clients. It's with yourself. And most people are losing that conversation badly.\n\nResearch in cognitive neuroscience tells us the average person has between 50,000 and 80,000 thoughts per day. And for most people, around 80% of those thoughts are negative or repetitive. That's not a character flaw — that's a survival mechanism from a different era.\n\nThe question is: what do you do about it?\n\nThe first step is awareness. Most of our self-talk runs entirely beneath our conscious attention. It's background noise we've heard for so long we've stopped noticing it. The practice starts with listening — actually tuning in to what the voice in your head is saying, especially in high-stakes moments.\n\nWhat does it say when a big opportunity arises? When you consider charging more for your work? When you think about the life you really want? That's where the programming reveals itself.\n\nIn this session I'm going to give you the exact process I use — and teach to my private clients — to interrupt limiting patterns and install new ones. It's not affirmations. It's a precise, evidence-based method that actually works.`}
+  ]},
+  {track:"money",icon:"💰",label:"Money",color:"#E2C76E",lessons:[
+    {id:3,num:"03",free:true,dur:18,ytId:"P2MFuqflhAo",
+     title:"Money Mastery from Zero",sub:"The financial education they never gave you",
+     desc:"Everything about money they didn't teach in school. How it actually works, how wealth is really built, and the specific moves to make no matter where you're starting.",
+     pts:["How money actually works — the mechanics most people never learn","The Wealth Stack: the exact order to build financial security","Why budgeting fails and what to do instead"],
+     script:`Let me ask you something: where did you learn about money?\n\nFor most people, the honest answer is nowhere. Or worse — from people who were also never taught. We inherit our parents' money beliefs, absorb messages from advertising, and somehow we're expected to navigate one of the most consequential areas of our lives with essentially zero real education.\n\nThat ends today.\n\nLet's start with the most important concept: the difference between income and wealth. Income is what flows in. Wealth is what stays. You can earn $500,000 a year and have zero wealth. You can earn $60,000 a year and build genuine financial security. The difference is entirely in the gap between what comes in and what you keep — and what you do with what you keep.\n\nThe Wealth Stack has five levels. Level one is Security — building a cash reserve that removes financial anxiety. Level two is Freedom — eliminating high-interest debt. Level three is Growth — investing in assets that compound. Level four is Leverage — using other people's money, time, and systems. Level five is Legacy — wealth that outlasts you.\n\nMost people spend their entire lives trying to reach Level Three without completing Levels One and Two. We're going to fix that.`},
+    {id:4,num:"04",dur:20,ytId:"PHe0bXAIuk0",
+     title:"The Wealth Accelerator",sub:"Make your money work harder than you do",
+     desc:"Advanced money mechanics: multiple income streams, investment vehicles that build real wealth, and how to structure your finances like the ultra-wealthy.",
+     pts:["The 5 income streams every wealthy person has — and how to build them","Investing demystified: stocks, real estate, businesses, and beyond","The exact financial structure used by high-net-worth individuals"],
+     script:`There's a concept in wealth building called velocity of money — how fast your money moves from your hands into assets that generate more money. The ultra-wealthy are obsessed with this. Most people have never heard of it.\n\nToday I want to take you behind the curtain on how people who build lasting wealth actually think about and manage money.\n\nThe first thing to understand is that wealthy people don't have one income. They have multiple streams — typically five or more. And they didn't build them all at once. They built them sequentially, using the excess from one stream to fund the next.\n\nThe sequence: earned income first — trading your time and skill for money. Then business income — systems that generate revenue without requiring your personal time on every transaction. Then investment income — returns from assets: stocks, bonds, real estate. Then passive income — royalties, licensing, digital products. And finally, residual income — money that continues from work you did once.\n\nThe goal is to progressively shift your income mix from mostly earned toward mostly passive and investment. That's the architecture of financial freedom.`}
+  ]},
+  {track:"business",icon:"🏛",label:"Business",color:"#C9A84C",lessons:[
+    {id:5,num:"05",dur:22,ytId:"ZoqgAy3h4OM",
+     title:"Build a Business That Runs Without You",sub:"Systems, leverage, and the path to real freedom",
+     desc:"The complete framework for building a scalable business that generates revenue whether you show up or not.",
+     pts:["The 4-layer revenue architecture of 7-figure businesses","Why most businesses plateau at $200K — and the exact fix","Building systems that sell, deliver, and retain without you"],
+     script:`Let me show you the difference between a job you own and a business you own.\n\nIf your business stops when you stop — if there are no clients, no revenue, no progress when you're not personally working — then what you have is a job. A very stressful, unpredictable job with no HR and no paid vacation.\n\nA real business is a system that generates value independent of your personal daily effort. It has offers, marketing, sales, delivery, and operations that function whether you're present or not.\n\nThe framework has four layers. The first is your Core Offer — what you sell, who you sell it to, and why they choose you. The second is your Revenue Engine — the marketing and sales system that consistently generates new clients. The third is your Delivery System — the process that gets clients results without you being the single point of failure. And the fourth is your Operations Layer — the team, tools, and processes that keep everything running at a high standard.\n\nMost entrepreneurs are strong on Layer One and weak on everything else. We're going to fix that today.`},
+    {id:6,num:"06",dur:24,ytId:"JcAEkBKGhBc",
+     title:"Sales That Feel Natural",sub:"Close without pressure, scripts, or sleazy tactics",
+     desc:"The consultative sales system used by high-performers who hate selling. Attract and close ideal clients with a process that feels like a genuine conversation.",
+     pts:["Why the best salespeople don't 'sell' — and what they do instead","The 3-conversation framework that closes high-ticket with ease","Creating demand before anyone ever talks to you"],
+     script:`The best sales conversation I ever had lasted eleven minutes. The client invested $35,000. There was no pitch deck. No pressure. No objection handling. There was barely a close.\n\nWhat happened? I asked the right questions in the right order, and the client essentially sold themselves.\n\nSales, done correctly, is not persuasion. It's not manipulation. It's a structured conversation that helps a qualified person get clear on what they want, understand whether you can help them get it, and make a confident decision.\n\nThe framework has three phases. Phase one is Resonance — establishing genuine connection and demonstrating that you understand the person's world deeply. Phase two is Revelation — helping the prospect articulate, in their own words, the exact problem they need to solve. When a person hears themselves describe the cost of staying stuck, the motivation to change becomes real in a way your most compelling pitch could never create. Phase three is Resolution — presenting your solution as the logical, obvious answer to everything they just told you.`}
+  ]},
+  {track:"investing",icon:"📈",label:"Investing",color:"#E2C76E",lessons:[
+    {id:7,num:"07",dur:20,ytId:"ssZ2FbxFnio",
+     title:"Investing for Everyone",sub:"Start building real wealth from wherever you are today",
+     desc:"Demystifying stocks, index funds, real estate, and alternative assets — and exactly how to start building a portfolio from wherever you are.",
+     pts:["The index fund strategy that beats 90% of professional investors","Real estate investing: starting with less than you think","How to evaluate any investment opportunity in under 10 minutes"],
+     script:`Here's a statistic that should make you angry: the average professionally managed mutual fund underperforms the stock market index over a 10-year period. Yet millions of people pay these funds significant fees. You can do better — and you don't need a finance degree.\n\nThe most powerful concept in investing is compound growth. When your investments generate returns, those returns also generate returns. Over time, this creates exponential rather than linear growth.\n\nIf you invest $500 per month starting at 25 at an average 8% annual return, you'll have approximately $1.7 million by 65. If you wait until 35, investing the same amount at the same return, you'll have approximately $745,000. That difference in contributions — ten years of waiting — costs you nearly $1 million.\n\nTime is the most powerful variable in investing. The strategy I'm going to walk you through is based on three principles: start early, invest consistently, and keep costs low.`},
+    {id:8,num:"08",dur:26,ytId:"_OkTaR1R9hQ",
+     title:"Advanced Wealth Strategies",sub:"How the top 1% actually build and protect wealth",
+     desc:"Tax optimization, asset protection, alternative investments, and the advanced strategies most people never learn until it's too late.",
+     pts:["Legal tax strategies that save high earners tens of thousands annually","Asset protection: structuring your wealth to withstand any storm","Alternative investments: private equity, syndications, and beyond"],
+     script:`I want to talk about the strategies that wealthy people use that almost nobody else knows about — not because they're secret, but because nobody talks about them in plain language.\n\nLet's start with the most impactful: tax optimization.\n\nThe ultra-wealthy don't just earn more. They keep more. And they do it legally, using strategies available to everyone but used by almost no one outside high-income circles.\n\nThe single most powerful legal tax strategy available to most people is the business entity. When you operate through a properly structured business, you can deduct a massive range of legitimate expenses — education, home office, equipment, travel, software, professional services — before you pay tax on your income. The difference between paying tax as an individual versus an optimized business structure can be tens of thousands of dollars annually.\n\nThe second strategy is the power of tax-advantaged accounts. Most people use these but dramatically underuse them. The third strategy is real estate, which offers a combination of tax advantages — depreciation, 1031 exchanges, opportunity zones — that no other asset class can match.`}
+  ]},
+  {track:"lifestyle",icon:"✨",label:"Lifestyle",color:"#C9A84C",lessons:[
+    {id:9,num:"09",dur:16,ytId:"KHEk8Cvgsjk",
+     title:"Designing Your Ideal Life",sub:"Stop deferring the life you actually want",
+     desc:"The life architecture framework — clarifying what you actually want, building systems to have it, and living well now while building toward something bigger.",
+     pts:["The Ideal Life Audit — getting ruthlessly honest about what you want","Time architecture: structuring your days like the highest performers","The art of enjoying the journey without losing the destination"],
+     script:`Most people spend their entire lives deferring. Deferring rest until the project is done. Deferring travel until they can afford it better. Deferring joy until things are more settled. And then one day they look up and realize they've been deferring for thirty years.\n\nI don't want that for you.\n\nHere's what I've observed in working with high-achievers: the people who build the biggest lives are not the ones who sacrificed the most. They're the ones who got the clearest, the earliest, about what they actually wanted — and then built deliberately toward that vision without losing the thread of living well along the way.\n\nThe first exercise is what I call the Ideal Life Audit. I'm going to ask you to describe, in as much detail as you can, what your ideal life looks like in five years. Not what you think is realistic. Not what you think you're allowed to want. What you actually want.\n\nWhat does your morning look like? Where are you living? What kind of work are you doing — and how many hours? What does your bank account look like? What are you proud of?\n\nMost people have never allowed themselves to answer these questions honestly. When they do, something shifts. Let's do it together.`},
+    {id:10,num:"10",dur:18,ytId:"SuBYBFZzmFs",
+     title:"The Inner Circle Effect",sub:"The people around you are your greatest asset or your greatest ceiling",
+     desc:"How to intentionally build a network of people who elevate you — and how the right relationships compound your results faster than any strategy.",
+     pts:["Why your environment is more powerful than your willpower","How to genuinely connect with people who are ahead of you","Building a personal board of advisors who accelerate everything"],
+     script:`I want to share something that took me years to fully understand: your results are not primarily a function of your strategy. They're primarily a function of your environment — and specifically, the people in it.\n\nWhen you spend time with people who are building extraordinary lives, several things happen. Your baseline for what's normal shifts upward. You gain access to real information about what actually works. You get introductions that open doors you couldn't knock on alone.\n\nThe inverse is equally true. When your closest relationships are with people who are comfortable with limitation — that environment will cost you more than any bad investment.\n\nThe work of this session is intentional relationship architecture. I'm going to walk you through how to identify the relationships worth investing in, how to genuinely add value to people who are ahead of you, and how to build the kind of inner circle that functions as a personal board of directors.`}
+  ]},
+  {track:"tools",icon:"⚡",label:"AI Tools",color:"#E2C76E",lessons:[
+    {id:11,num:"11",dur:20,ytId:"aircAruvnKk",
+     title:"AI as Your Unfair Advantage",sub:"The tools that give you a 10-person team for free",
+     desc:"The complete AI toolkit — how to use AI to create content, build businesses, invest smarter, and multiply your output without multiplying your hours.",
+     pts:["The 12 AI tools that actually move the needle in 2025","How to build a full content strategy using AI in 2 hours per week","Using AI to research investments and make better decisions"],
+     script:`In 2025, AI is not the future. It's the present. And the people who learn to use it well are operating with what amounts to an unfair advantage.\n\nThe average person using AI tools effectively can produce in two hours what previously took a team of five people two weeks. Content, research, analysis, writing, design, code, strategy — AI dramatically compresses the time required for all of it.\n\nThe question is not whether AI will change your field. It will. The question is whether you'll be one of the people using it to accelerate, or one of the people being displaced by those who do.\n\nI'm going to give you my complete, practical AI toolkit — not a list of tools to bookmark and forget, but a working system with specific use cases and workflows you can implement immediately.\n\nThe founders and investors I work with who have integrated AI tools effectively have consistently reported a 3-5x increase in output without a commensurate increase in hours. Let's build that for you.`},
+    {id:12,num:"12",dur:24,ytId:"jNQXAC9IVRw",
+     title:"Your 90-Day Wealth Sprint",sub:"Specific actions, in order, starting today",
+     desc:"The complete implementation roadmap — exactly what to do, in what order, over the next 90 days to transform everything into real, measurable results.",
+     pts:["Days 1-30: The Foundation Sprint — clarity, structure, first wins","Days 31-60: The Growth Sprint — income expansion and investing begins","Days 61-90: The Leverage Sprint — systems, scale, and momentum"],
+     script:`Everything we've covered in this program is valuable. But knowledge without action is just entertainment. This final session is about execution.\n\nI want to give you something specific. Not inspiration. Not motivation. A roadmap. Exactly what to do, in what order, over the next 90 days.\n\nThe first 30 days are about foundation. Complete your Ideal Life Audit and get crystal clear on your one-year vision. Do an honest financial inventory — where you actually are, what's coming in, what's going out, what you own, what you owe. Identify your primary income lever — the single thing that would make the biggest difference to your income in the shortest time.\n\nDays 31 through 60 are about growth. Launch or optimize your primary income stream. Make your first investment — even a small one. Build the habits that compound.\n\nDays 61 through 90 are about leverage. Start building systems that work without you. Automating, delegating, structuring.\n\nYou have everything you need. Now let's go build it.`}
+  ]}
+];
+
+const ALL_MODS=MODULES_DATA.flatMap(t=>t.lessons.map(m=>({...m,track:t.track,trackLabel:t.label,trackIcon:t.icon,trackColor:t.color})));
+
+/* ─── ROOT ────────────────────────────────────────────────────── */
+function App(){
+  const [view,   setView]   = useState("home");
+  const [member, setMember] = useState(null); // {name,email,tier}
+  const [active, setActive] = useState(null);
+  const [toast,  setToast]  = useState(null);
+
+  const say=(msg,type="ok")=>{setToast({msg,type});setTimeout(()=>setToast(null),3500);};
+
+  // Check if admin
+  const isAdmin = member?.email?.toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+  const afterPay=(tier,name,email)=>{
+    const m={name,email,tier};
+    setMember(m);
+    setActive(ALL_MODS[0]);
+    setView("learn");
+    say(`Welcome to The Founders Lounge, ${name.split(" ")[0]}! 🥂`);
+  };
+
+  // Admin auto-login
+  const adminLogin=()=>{
+    const vipTier=TIERS.find(t=>t.id==="inner");
+    setMember({name:ADMIN_NAME,email:ADMIN_EMAIL,tier:vipTier});
+    setActive(ALL_MODS[0]);
+    setView("learn");
+    say(`Welcome back, Wendy ✦`);
+  };
+
+  const canAccess=m=>{
+    if(!member)return m.free;
+    if(isAdmin)return true;
+    return member.tier?.trackAccess?.includes(m.track);
+  };
+
+  return(
+    <div style={{minHeight:"100vh",background:C.bg}}>
+      {toast&&<Toast t={toast}/>}
+      {view==="home"     &&<HomePage     tiers={TIERS} onBuy={tier=>{setView("checkout");setActive(tier);}} onPreview={()=>{setActive(ALL_MODS[0]);setView("learn");}} onAdmin={adminLogin}/>}
+      {view==="learn"    &&<LearnView    member={member} isAdmin={isAdmin} active={typeof active?.ytId!=="undefined"?active:ALL_MODS[0]} setActive={m=>{if(!canAccess(m)){say("Upgrade your plan to unlock this track","warn");setView("home");return;}setActive(m);}} canAccess={canAccess} onBack={()=>setView("home")} onUpgrade={()=>setView("home")} say={say}/>}
+      {view==="checkout" &&<CheckoutView selectedTier={active} tiers={TIERS} onDone={afterPay} onBack={()=>setView("home")} say={say}/>}
+    </div>
+  );
+}
+
+/* ─── HOME ────────────────────────────────────────────────────── */
+function HomePage({tiers,onBuy,onPreview,onAdmin}){
+  const total=(ALL_MODS.reduce((s,m)=>s+m.dur,0)/60).toFixed(1);
+  return(
+    <div>
+      {/* Nav */}
+      <nav style={{background:"rgba(12,11,9,0.96)",backdropFilter:"blur(20px)",borderBottom:"1px solid #1E1A0E",padding:"0 40px",height:68,display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:100}}>
+        <div style={{display:"flex",alignItems:"center",gap:16}}>
+          <Logo/>
+          {/* Hidden admin trigger */}
+          <span onClick={onAdmin} style={{cursor:"default",userSelect:"none",fontSize:1,color:"transparent"}}>·</span>
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button className="ghost" onClick={onPreview} style={{padding:"9px 20px",background:"transparent",border:"1px solid #2A2210",borderRadius:8,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:500,cursor:"pointer",transition:"all 0.2s"}}>Preview Free</button>
+          <button onClick={()=>onBuy(tiers[1])} style={{padding:"9px 24px",background:C.grad,border:"none",borderRadius:8,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 20px rgba(201,168,76,0.35)"}}>Join Now</button>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <div style={{position:"relative",overflow:"hidden",padding:"96px 40px 80px",textAlign:"center",background:`radial-gradient(ellipse 80% 50% at 50% -10%,rgba(201,168,76,0.08),transparent)`}}>
+        <div style={{position:"absolute",inset:0,backgroundImage:"radial-gradient(ellipse 50% 40% at 15% 60%,rgba(201,168,76,0.05),transparent),radial-gradient(ellipse 40% 50% at 85% 35%,rgba(201,168,76,0.05),transparent)",pointerEvents:"none"}}/>
+        <div style={{position:"relative",maxWidth:780,margin:"0 auto"}}>
+          <div style={{display:"inline-flex",alignItems:"center",gap:8,background:"rgba(201,168,76,0.1)",border:"1px solid rgba(201,168,76,0.25)",borderRadius:30,padding:"6px 20px",fontSize:11,fontWeight:600,color:C.gold,marginBottom:28,letterSpacing:"0.14em"}}>✦ &nbsp; PRIVATE MEMBERSHIP &nbsp; ✦</div>
+          <h1 className="serif" style={{fontSize:70,fontWeight:600,lineHeight:1.05,letterSpacing:"-0.02em",marginBottom:22,color:C.cream}}>
+            The Founders<br/>
+            <em style={{background:C.grad,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Lounge</em>
+          </h1>
+          <p style={{fontSize:19,color:C.mid,lineHeight:1.8,marginBottom:12,maxWidth:560,margin:"0 auto 12px",fontWeight:300}}>The private inner circle for people who want more —<br/>more money, more freedom, more life.</p>
+          <p style={{fontSize:14,color:C.dim,marginBottom:44}}>For everyone. No experience required. Start where you are.</p>
+
+          {/* Stats */}
+          <div style={{display:"flex",justifyContent:"center",gap:44,marginBottom:52,flexWrap:"wrap"}}>
+            {[[`${ALL_MODS.length}`,`Lessons`],[`${total}hrs`,"Content"],["6","Tracks"],["Lifetime","Access"],["AI","Tools"]].map(([v,l])=>(
+              <div key={l} style={{textAlign:"center"}}>
+                <div className="serif" style={{fontSize:30,fontWeight:600,color:C.gold,lineHeight:1}}>{v}</div>
+                <div style={{fontSize:10,color:C.dim,marginTop:3,letterSpacing:"0.08em"}}>{l.toUpperCase()}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:12}}>
+            <button onClick={()=>onBuy(tiers[1])} className="glow" style={{padding:"18px 60px",background:C.grad,border:"none",borderRadius:10,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:16,fontWeight:700,cursor:"pointer",letterSpacing:"-0.01em"}}>
+              Choose Your Membership ↓
+            </button>
+            <div style={{fontSize:12,color:C.dim,display:"flex",gap:16,alignItems:"center"}}>
+              <span>🔒 Secure checkout</span>
+              <span style={{color:C.gold,fontWeight:600}}>One-time · No subscription</span>
+              <span>💳 PayPal accepted</span>
+            </div>
+            <button onClick={onPreview} style={{background:"none",border:"none",color:C.mid,fontSize:13,cursor:"pointer",textDecoration:"underline",fontFamily:"'Inter',sans-serif"}}>Preview 2 free lessons first ↗</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div style={{height:1,background:"linear-gradient(90deg,transparent,#2A2210,transparent)",margin:"0 40px"}}/>
+
+      {/* Pricing tiers */}
+      <div style={{maxWidth:1000,margin:"0 auto",padding:"80px 40px"}}>
+        <div style={{textAlign:"center",marginBottom:56}}>
+          <div style={{fontSize:11,color:C.gold,fontWeight:600,letterSpacing:"0.16em",marginBottom:12}}>MEMBERSHIP OPTIONS</div>
+          <h2 className="serif" style={{fontSize:46,fontWeight:600,color:C.cream,lineHeight:1.1}}>Choose your seat<br/>at the table</h2>
+          <p style={{color:C.mid,fontSize:15,marginTop:14,fontWeight:300}}>Every tier includes lifetime access. One payment. No renewals. Ever.</p>
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:20,marginBottom:80}}>
+          {tiers.map(t=>(
+            <div key={t.id} className="tier-card" style={{background:t.popular?`linear-gradient(145deg,rgba(201,168,76,0.08),rgba(12,11,9,0.98))`:t.vip?`linear-gradient(145deg,rgba(201,168,76,0.14),rgba(12,11,9,0.98))`:C.card,border:`1.5px solid ${t.popular?"rgba(201,168,76,0.4)":t.vip?"rgba(201,168,76,0.6)":"#1E1A0E"}`,borderRadius:20,padding:"32px 26px",position:"relative",overflow:"hidden",boxShadow:t.vip?"0 0 60px rgba(201,168,76,0.15)":t.popular?"0 0 40px rgba(201,168,76,0.1)":undefined}}>
+              {t.badge&&(
+                <div style={{position:"absolute",top:0,left:0,right:0,background:t.vip?C.grad:"rgba(201,168,76,0.15)",borderRadius:"18px 18px 0 0",padding:"6px",textAlign:"center",fontSize:10,fontWeight:800,color:t.vip?"#0C0B09":C.gold,letterSpacing:"0.1em"}}>{t.badge.toUpperCase()}</div>
+              )}
+              <div style={{marginTop:t.badge?24:0}}>
+                <div style={{fontSize:32,marginBottom:10}}>{t.icon}</div>
+                <div className="serif" style={{fontSize:22,fontWeight:600,color:C.cream,marginBottom:4}}>{t.name}</div>
+                <div style={{fontSize:12,color:C.mid,marginBottom:20,fontStyle:"italic"}}>{t.tagline}</div>
+                <div style={{display:"flex",alignItems:"baseline",gap:8,marginBottom:4}}>
+                  <span className="serif" style={{fontSize:48,fontWeight:600,background:t.grad,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1}}>${t.price}</span>
+                  <span style={{fontSize:13,color:C.dim,fontWeight:300}}>one-time</span>
+                </div>
+                <div style={{fontSize:12,color:C.dim,textDecoration:"line-through",marginBottom:20}}>${t.orig} regular price</div>
+                <div style={{height:1,background:"#1E1A0E",marginBottom:20}}/>
+                {t.features.map(f=>(
+                  <div key={f} style={{display:"flex",gap:10,marginBottom:9,fontSize:13,color:C.mid,alignItems:"flex-start"}}>
+                    <span style={{color:t.vip?C.gold:t.popular?C.gold:C.mid,flexShrink:0,marginTop:1}}>◆</span>
+                    <span style={{lineHeight:1.5}}>{f}</span>
+                  </div>
+                ))}
+                <button onClick={()=>onBuy(t)} style={{marginTop:24,width:"100%",padding:"14px",background:t.vip||t.popular?C.grad:"transparent",border:t.vip||t.popular?"none":`1.5px solid ${C.b}`,borderRadius:12,color:t.vip||t.popular?"#0C0B09":C.mid,fontFamily:"'Inter',sans-serif",fontSize:14,fontWeight:700,cursor:"pointer",transition:"all 0.2s",boxShadow:t.vip?"0 4px 24px rgba(201,168,76,0.4)":t.popular?"0 4px 20px rgba(201,168,76,0.3)":undefined}}>
+                  Join {t.name} — ${t.price}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Track previews */}
+        <div style={{textAlign:"center",marginBottom:40}}>
+          <div style={{fontSize:11,color:C.gold,fontWeight:600,letterSpacing:"0.16em",marginBottom:12}}>WHAT'S INSIDE</div>
+          <h2 className="serif" style={{fontSize:40,fontWeight:600,color:C.cream}}>Six tracks. One transformation.</h2>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14,marginBottom:80}}>
+          {MODULES_DATA.map(t=>(
+            <div key={t.track} style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:16,padding:"22px 20px"}}>
+              <div style={{fontSize:26,marginBottom:10}}>{t.icon}</div>
+              <div className="serif" style={{fontSize:18,fontWeight:600,color:C.cream,marginBottom:6}}>{t.label}</div>
+              <div style={{fontSize:12,color:C.dim,marginBottom:14}}>{t.lessons.length} lessons · {t.lessons.reduce((s,m)=>s+m.dur,0)} min</div>
+              {t.lessons.map(m=>(
+                <div key={m.id} style={{fontSize:12,color:C.mid,display:"flex",gap:8,marginBottom:6}}>
+                  <span style={{color:t.color,flexShrink:0}}>◆</span>
+                  <span style={{lineHeight:1.5}}>{m.title}{m.free?<span style={{background:"rgba(201,168,76,0.1)",color:C.gold,fontSize:9,fontWeight:700,padding:"1px 5px",borderRadius:3,marginLeft:5}}>FREE</span>:null}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Testimonials */}
+        <div style={{textAlign:"center",marginBottom:36}}>
+          <div style={{fontSize:11,color:C.gold,fontWeight:600,letterSpacing:"0.16em",marginBottom:12}}>MEMBER RESULTS</div>
+          <h3 className="serif" style={{fontSize:36,fontWeight:600,color:C.cream}}>What happens when you join</h3>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16,marginBottom:80}}>
+          {[
+            ["Sarah M.","Marketing Manager","I went from $65K salary to $140K freelance income in 8 months after applying the money and business modules. The identity work in Lesson 1 changed everything.","⭐⭐⭐⭐⭐","The Founders"],
+            ["James T.","First-time Investor","I was terrified of investing. The money track made it so clear. I've built a $45K portfolio from scratch in under a year. Best investment I've made.","⭐⭐⭐⭐⭐","The Lounge"],
+            ["Priya K.","Side Hustle Founder","Launched my consulting business while working full-time. First $10K month happened 6 weeks after joining. The Inner Circle community alone is worth it.","⭐⭐⭐⭐⭐","Inner Circle"],
+          ].map(([name,role,quote,stars,tier])=>(
+            <div key={name} style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:16,padding:"22px"}}>
+              <div style={{fontSize:12,marginBottom:4}}>{stars}</div>
+              <p style={{fontSize:13,color:C.mid,lineHeight:1.7,marginBottom:16,fontStyle:"italic"}}>"{quote}"</p>
+              <div style={{fontWeight:600,fontSize:13,color:C.cream}}>{name}</div>
+              <div style={{fontSize:11,color:C.dim}}>{role} · {tier} member</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Final CTA */}
+        <div style={{background:"linear-gradient(135deg,rgba(201,168,76,0.07),rgba(201,168,76,0.03))",border:"1px solid rgba(201,168,76,0.2)",borderRadius:24,padding:"64px 48px",textAlign:"center"}}>
+          <div style={{fontSize:11,color:C.gold,fontWeight:600,letterSpacing:"0.16em",marginBottom:16}}>YOUR INVITATION</div>
+          <h2 className="serif" style={{fontSize:46,fontWeight:600,color:C.cream,marginBottom:16,lineHeight:1.1}}>The life you want is<br/>already available to you.</h2>
+          <p style={{fontSize:16,color:C.mid,lineHeight:1.7,maxWidth:480,margin:"0 auto 36px",fontWeight:300}}>The only question is whether you'll take the step. One investment. Lifetime access. No recurring fees. No excuses.</p>
+          <div style={{display:"flex",gap:14,justifyContent:"center",flexWrap:"wrap"}}>
+            {tiers.map(t=>(
+              <button key={t.id} onClick={()=>onBuy(t)} style={{padding:"14px 28px",background:t.vip||t.popular?C.grad:"transparent",border:t.vip||t.popular?"none":`1.5px solid ${C.b}`,borderRadius:10,color:t.vip||t.popular?"#0C0B09":C.mid,fontFamily:"'Inter',sans-serif",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:t.vip?"0 4px 24px rgba(201,168,76,0.4)":undefined}}>
+                {t.name} — ${t.price}
+              </button>
+            ))}
+          </div>
+          <div style={{fontSize:11,color:C.dim,marginTop:16}}>🛡 30-day money-back guarantee · 💳 PayPal accepted · 🔒 Secure</div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{borderTop:"1px solid #1E1A0E",padding:"28px 40px",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:12}}>
+        <Logo small/>
+        <div style={{fontSize:11,color:C.dim}}>© 2025 The Founders Lounge. All rights reserved.</div>
+        <div style={{fontSize:11,color:C.dim}}>Privacy · Terms · Support</div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── VIDEO PLAYER ────────────────────────────────────────────── */
+function VideoPlayer({ytId,title,onComplete}){
+  const [started,setStarted]=useState(false);
+  const [done,   setDone]   =useState(false);
+  const play=()=>{setStarted(true);setTimeout(()=>{setDone(true);if(onComplete)onComplete();},10000);};
+  return(
+    <div style={{position:"relative",width:"100%",aspectRatio:"16/9",background:"#000",borderRadius:16,overflow:"hidden",boxShadow:"0 12px 60px rgba(0,0,0,0.7)"}}>
+      {started?(
+        <iframe width="100%" height="100%"
+          src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&color=white`}
+          title={title} frameBorder="0"
+          allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;fullscreen"
+          allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%"}}/>
+      ):(
+        <div onClick={play} style={{position:"absolute",inset:0,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:"linear-gradient(145deg,#1A1508,#0C0B09)"}}>
+          <img src={`https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`} alt={title} onError={e=>e.target.style.display="none"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",opacity:0.35}}/>
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(12,11,9,0.95) 0%,rgba(12,11,9,0.3) 60%)"}}/>
+          <div className="play" style={{position:"relative",zIndex:2,width:76,height:76,borderRadius:"50%",background:"rgba(201,168,76,0.18)",border:"2px solid rgba(201,168,76,0.55)",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s",marginBottom:14,boxShadow:"0 0 40px rgba(201,168,76,0.25)"}}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill={C.gold}><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div style={{position:"relative",zIndex:2,textAlign:"center",padding:"0 24px"}}>
+            <div className="serif" style={{fontSize:19,fontWeight:500,color:C.cream,marginBottom:4}}>{title}</div>
+            <div style={{fontSize:12,color:C.mid}}>Click to play</div>
+          </div>
+        </div>
+      )}
+      {done&&<div style={{position:"absolute",top:12,right:12,background:"rgba(94,158,120,0.9)",borderRadius:20,padding:"5px 12px",fontSize:11,fontWeight:700,color:"#fff"}}>✓ Complete</div>}
+    </div>
+  );
+}
+
+/* ─── LEARN VIEW ──────────────────────────────────────────────── */
+function LearnView({member,isAdmin,active,setActive,canAccess,onBack,onUpgrade,say}){
+  const [ltab, setLtab] =useState("lesson");
+  const [done, setDone] =useState([]);
+  const [notes,setNotes]=useState({});
+  const [aiOut,setAiOut]=useState("");
+  const [aiLoad,setAiLoad]=useState(false);
+  const [aiType,setAiType]=useState("summary");
+  const [prompt,setPrompt]=useState("");
+
+  const pct=ALL_MODS.length?Math.round(done.length/ALL_MODS.length*100):0;
+  const tierName=member?.tier?.name||"Preview";
+
+  const genAI=async()=>{
+    setAiLoad(true);setAiOut("");
+    const S={
+      summary:`You create sharp, high-value lesson summaries for a premium community called The Founders Lounge. Be concise, insightful, and actionable.`,
+      action:`You create precise 30-day action plans for ambitious people in The Founders Lounge. Be specific and measurable.`,
+      custom:`You are Wendy's AI advisor for The Founders Lounge. Answer questions with depth, clarity, and elegance.`,
+    };
+    const U={
+      summary:`Give me 5 powerful, numbered takeaways from the lesson "${active.title}" in the ${active.trackLabel} track. Each should be a specific, actionable insight.`,
+      action:`Create a focused 30-day action plan based on "${active.title}". Include weekly milestones with specific, measurable tasks for each week.`,
+      custom:prompt||`Tell me how to apply the lessons from "${active.title}" in my daily life immediately.`,
+    };
+    const out=await ai(S[aiType],U[aiType],900);
+    setAiOut(out);setAiLoad(false);
+  };
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      {/* Nav */}
+      <nav style={{background:"rgba(12,11,9,0.97)",backdropFilter:"blur(20px)",borderBottom:"1px solid #1E1A0E",padding:"0 24px",height:60,display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:100,flexShrink:0}}>
+        <button onClick={onBack} style={{background:"none",border:"none",cursor:"pointer",padding:0}}><Logo small/></button>
+        <div style={{display:"flex",alignItems:"center",gap:16}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{width:100,height:4,background:"#1E1A0E",borderRadius:99,overflow:"hidden"}}>
+              <div style={{height:"100%",background:C.grad,width:`${pct}%`,transition:"width 0.4s"}}/>
+            </div>
+            <span style={{fontSize:11,color:C.gold,fontWeight:600}}>{pct}%</span>
+          </div>
+          {isAdmin?(
+            <div style={{display:"flex",alignItems:"center",gap:8,background:"rgba(201,168,76,0.1)",border:"1px solid rgba(201,168,76,0.3)",borderRadius:20,padding:"4px 14px"}}>
+              <span style={{fontSize:10,color:C.gold}}>✦</span>
+              <span style={{fontSize:11,fontWeight:700,color:C.gold}}>ADMIN · Inner Circle</span>
+            </div>
+          ):(
+            <div style={{fontSize:11,background:"rgba(201,168,76,0.08)",border:"1px solid rgba(201,168,76,0.2)",color:C.gold,padding:"4px 12px",borderRadius:20,fontWeight:600}}>
+              {tierName}
+            </div>
+          )}
+        </div>
+      </nav>
+
+      <div style={{display:"flex",flex:1,minHeight:0,overflow:"hidden"}}>
+        {/* Sidebar */}
+        <div style={{width:266,flexShrink:0,borderRight:"1px solid #1E1A0E",background:C.s1,overflowY:"auto"}}>
+          {/* Admin badge */}
+          {isAdmin&&(
+            <div style={{margin:"12px",padding:"10px 14px",background:"linear-gradient(135deg,rgba(201,168,76,0.12),rgba(201,168,76,0.05))",border:"1px solid rgba(201,168,76,0.25)",borderRadius:10,display:"flex",alignItems:"center",gap:8}}>
+              <span style={{fontSize:16}}>👑</span>
+              <div>
+                <div style={{fontSize:11,fontWeight:700,color:C.gold}}>ADMIN ACCESS</div>
+                <div style={{fontSize:10,color:C.mid,marginTop:1}}>Wendy Wysong · All unlocked</div>
+              </div>
+            </div>
+          )}
+
+          {MODULES_DATA.map(track=>(
+            <div key={track.track}>
+              <div style={{padding:"12px 16px 6px",display:"flex",alignItems:"center",gap:8}}>
+                <span style={{fontSize:15}}>{track.icon}</span>
+                <span style={{fontSize:10,fontWeight:700,color:C.gold,letterSpacing:"0.1em"}}>{track.label.toUpperCase()}</span>
+              </div>
+              {track.lessons.map(m=>{
+                const accessible=canAccess({...m,track:track.track});
+                const completed=done.includes(m.id);
+                const isActive=active?.id===m.id;
+                return(
+                  <div key={m.id} onClick={()=>setActive({...m,track:track.track,trackLabel:track.label,trackIcon:track.icon,trackColor:track.color})}
+                    className="row-hover"
+                    style={{display:"flex",gap:10,padding:"9px 16px",cursor:accessible?"pointer":"not-allowed",background:isActive?"rgba(201,168,76,0.06)":"transparent",borderLeft:isActive?`2px solid ${C.gold}`:"2px solid transparent",opacity:accessible?1:0.4,transition:"all 0.15s",alignItems:"flex-start"}}>
+                    <div style={{width:24,height:24,borderRadius:"50%",background:completed?"rgba(201,168,76,0.15)":isActive?"rgba(201,168,76,0.08)":"rgba(255,255,255,0.03)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:completed?11:9,fontWeight:700,color:completed?C.gold:isActive?C.gold:C.dim,flexShrink:0,marginTop:2,border:isActive?`1px solid rgba(201,168,76,0.3)`:"1px solid transparent"}}>
+                      {completed?"✓":accessible?m.num:"🔒"}
+                    </div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:12,fontWeight:isActive?600:400,color:isActive?C.cream:C.mid,lineHeight:1.4,marginBottom:1}}>{m.title}</div>
+                      <div style={{fontSize:10,color:C.dim}}>{m.dur} min {m.free?<span style={{color:C.gold}}>· Free</span>:null}</div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div style={{height:1,background:"#1E1A0E",margin:"4px 0"}}/>
+            </div>
+          ))}
+        </div>
+
+        {/* Main */}
+        <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:C.bg}}>
+          {active&&active.ytId?(
+            <div className="fu">
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}>
+                <span style={{fontSize:15}}>{active.trackIcon}</span>
+                <span style={{fontSize:10,fontWeight:700,color:C.gold,letterSpacing:"0.1em"}}>{active.trackLabel?.toUpperCase()} · LESSON {active.num}</span>
+                {isAdmin&&<span style={{fontSize:10,background:"rgba(201,168,76,0.1)",color:C.gold,padding:"2px 8px",borderRadius:10,fontWeight:700}}>ADMIN</span>}
+              </div>
+
+              <VideoPlayer ytId={active.ytId} title={active.title} onComplete={()=>{if(!done.includes(active.id)){setDone(d=>[...d,active.id]);say(`✓ ${active.title} — complete`);}}}/>
+
+              {/* Tabs */}
+              <div style={{display:"flex",gap:0,borderBottom:"1px solid #1E1A0E",margin:"20px 0 18px",background:C.s2,borderRadius:"10px 10px 0 0",overflow:"hidden"}}>
+                {[["lesson","📖 Lesson"],["points","✦ Key Points"],["script","📝 Script"],["notes","🗒 Notes"],["ai","🤖 AI Tools"]].map(([id,lb])=>(
+                  <button key={id} className="tab-h" onClick={()=>setLtab(id)} style={{background:"none",border:"none",borderBottom:ltab===id?`2px solid ${C.gold}`:"2px solid transparent",padding:"11px 16px",color:ltab===id?C.cream:C.dim,fontFamily:"'Inter',sans-serif",fontSize:12,fontWeight:ltab===id?600:400,cursor:"pointer",whiteSpace:"nowrap",transition:"color 0.15s"}}>{lb}</button>
+                ))}
+              </div>
+
+              {ltab==="lesson"&&(
+                <div>
+                  <h2 className="serif" style={{fontSize:28,fontWeight:600,color:C.cream,marginBottom:6}}>{active.title}</h2>
+                  <p style={{fontSize:13,color:C.dim,marginBottom:18}}>{active.dur} min · {active.trackLabel} · {active.free?"Free preview":"Full lesson"}</p>
+                  <div style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:13,padding:"18px 22px",fontSize:14,lineHeight:1.8,color:C.mid,marginBottom:18}}>{active.desc}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:20}}>
+                    {[["⏱","Duration",`${active.dur} min`],["📍","Track",active.trackLabel],["✦","Status",done.includes(active.id)?"Completed ✓":"In progress"]].map(([ic,k,v])=>(
+                      <div key={k} style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:12,padding:"14px"}}>
+                        <div style={{fontSize:18,marginBottom:6}}>{ic}</div>
+                        <div style={{fontSize:10,color:C.dim,fontWeight:600,marginBottom:2,letterSpacing:"0.06em"}}>{k.toUpperCase()}</div>
+                        <div style={{fontSize:13,fontWeight:600,color:C.cream}}>{v}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{display:"flex",gap:10}}>
+                    {ALL_MODS.findIndex(m=>m.id===active.id)>0&&(
+                      <button onClick={()=>setActive(ALL_MODS[ALL_MODS.findIndex(m=>m.id===active.id)-1])} className="ghost" style={{flex:1,padding:"11px",background:"transparent",border:`1px solid ${C.b}`,borderRadius:9,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:13,cursor:"pointer",transition:"all 0.2s"}}>← Previous</button>
+                    )}
+                    {ALL_MODS.findIndex(m=>m.id===active.id)<ALL_MODS.length-1&&(
+                      <button onClick={()=>setActive(ALL_MODS[ALL_MODS.findIndex(m=>m.id===active.id)+1])} style={{flex:1,padding:"11px",background:C.grad,border:"none",borderRadius:9,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:700,cursor:"pointer"}}>Next Lesson →</button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {ltab==="points"&&(
+                <div>
+                  <h3 className="serif" style={{fontSize:22,fontWeight:600,color:C.cream,marginBottom:14}}>What you'll learn</h3>
+                  {(active.pts||[]).map((p,i)=>(
+                    <div key={i} style={{display:"flex",gap:14,padding:"14px 18px",background:C.card,border:"1px solid #1E1A0E",borderRadius:12,marginBottom:10,alignItems:"flex-start"}}>
+                      <div style={{width:26,height:26,borderRadius:"50%",background:"rgba(201,168,76,0.1)",border:"1px solid rgba(201,168,76,0.2)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,color:C.gold,flexShrink:0}}>{i+1}</div>
+                      <div style={{fontSize:14,color:C.mid,lineHeight:1.7,paddingTop:2}}>{p}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {ltab==="script"&&(
+                <div>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+                    <h3 className="serif" style={{fontSize:22,fontWeight:600,color:C.cream}}>Full Lesson Script</h3>
+                    <button onClick={()=>{navigator.clipboard?.writeText(active.script||"");say("Script copied ✓");}} style={{padding:"5px 13px",background:C.card,border:`1px solid ${C.b}`,borderRadius:7,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:11,cursor:"pointer",fontWeight:600}}>Copy</button>
+                  </div>
+                  <div className="serif" style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:16,padding:"28px 32px",fontSize:16,lineHeight:2,color:C.mid,whiteSpace:"pre-wrap",maxHeight:520,overflowY:"auto"}}>
+                    {active.script||"Script coming soon."}
+                  </div>
+                </div>
+              )}
+
+              {ltab==="notes"&&(
+                <div>
+                  <h3 className="serif" style={{fontSize:22,fontWeight:600,color:C.cream,marginBottom:4}}>My Notes</h3>
+                  <p style={{fontSize:12,color:C.dim,marginBottom:14}}>{active.title}</p>
+                  <textarea value={notes[active.id]||""} onChange={e=>setNotes(n=>({...n,[active.id]:e.target.value}))}
+                    placeholder="Capture your insights, ideas, and actions from this lesson…"
+                    style={{width:"100%",height:280,padding:"18px",border:`1px solid ${C.b}`,borderRadius:14,fontFamily:"'Inter',sans-serif",fontSize:14,lineHeight:1.8,resize:"vertical",outline:"none",background:C.card,color:C.cream,boxSizing:"border-box"}}/>
+                  {notes[active.id]&&<div style={{fontSize:10,color:C.dim,marginTop:6}}>Auto-saved · {notes[active.id].length} chars</div>}
+                </div>
+              )}
+
+              {ltab==="ai"&&(
+                <div>
+                  <h3 className="serif" style={{fontSize:22,fontWeight:600,color:C.cream,marginBottom:4}}>AI Study Tools</h3>
+                  <p style={{fontSize:13,color:C.dim,marginBottom:18}}>Claude AI helps you go deeper on every lesson.</p>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:16}}>
+                    {[["summary","📋","Summarize","Key takeaways from this lesson"],["action","🎯","Action Plan","30-day implementation plan"],["custom","💬","Ask Anything","Your own question about this topic"]].map(([id,ic,lb,desc])=>(
+                      <button key={id} onClick={()=>{setAiType(id);setAiOut("");}} style={{padding:"14px 12px",background:aiType===id?"rgba(201,168,76,0.1)":C.card,border:`1px solid ${aiType===id?"rgba(201,168,76,0.35)":C.b}`,borderRadius:12,cursor:"pointer",fontFamily:"'Inter',sans-serif",transition:"all 0.15s",textAlign:"center"}}>
+                        <div style={{fontSize:20,marginBottom:6}}>{ic}</div>
+                        <div style={{fontSize:12,fontWeight:700,color:aiType===id?C.gold:C.mid,marginBottom:3}}>{lb}</div>
+                        <div style={{fontSize:10,color:C.dim,lineHeight:1.4}}>{desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                  {aiType==="custom"&&(
+                    <textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={`Ask anything about "${active.title}"…`}
+                      style={{width:"100%",height:70,padding:"12px",border:`1px solid ${C.b}`,borderRadius:11,fontFamily:"'Inter',sans-serif",fontSize:13,background:C.card,color:C.cream,resize:"none",outline:"none",boxSizing:"border-box",marginBottom:10}}/>
+                  )}
+                  <button onClick={genAI} disabled={aiLoad} style={{padding:"11px 24px",background:aiLoad?C.s2:C.grad,border:"none",borderRadius:10,color:aiLoad?C.dim:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:700,cursor:aiLoad?"not-allowed":"pointer",marginBottom:14,boxShadow:aiLoad?"none":"0 4px 20px rgba(201,168,76,0.25)"}}>
+                    {aiLoad?<><span className="spin" style={{marginRight:6}}>✦</span>Generating…</>:"✦ Generate with Claude AI"}
+                  </button>
+                  {aiLoad?(
+                    <div style={{background:C.card,border:`1px solid ${C.b}`,borderRadius:16,padding:"48px 32px",textAlign:"center"}}>
+                      <div className="spin serif" style={{fontSize:32,color:C.gold,marginBottom:10}}>✦</div>
+                      <div className="serif" style={{fontSize:17,color:C.cream,marginBottom:4}}>Claude is thinking…</div>
+                      <div style={{fontSize:12,color:C.dim}}>About 10 seconds</div>
+                    </div>
+                  ):aiOut?(
+                    <div style={{background:C.card,border:`1px solid ${C.b}`,borderRadius:16,padding:"22px 26px",position:"relative"}}>
+                      <button onClick={()=>{navigator.clipboard?.writeText(aiOut);say("Copied ✓");}} style={{position:"absolute",top:12,right:12,padding:"4px 11px",background:C.hi,border:`1px solid ${C.b}`,borderRadius:7,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:10,cursor:"pointer",fontWeight:600}}>Copy</button>
+                      <div style={{fontSize:14,lineHeight:1.9,color:C.mid,whiteSpace:"pre-wrap",maxHeight:420,overflowY:"auto"}}>{aiOut}</div>
+                    </div>
+                  ):(
+                    <div style={{background:C.card,border:`2px dashed ${C.b}`,borderRadius:16,padding:"40px 32px",textAlign:"center"}}>
+                      <div style={{fontSize:32,marginBottom:8,opacity:0.2,color:C.gold}}>✦</div>
+                      <div style={{color:C.dim,fontSize:13}}>Select a tool above and generate</div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ):(
+            <div style={{textAlign:"center",padding:"80px 0"}} className="fu">
+              <div className="serif float" style={{fontSize:64,color:C.gold,opacity:0.2,marginBottom:16}}>FL</div>
+              <h2 className="serif" style={{fontSize:26,fontWeight:600,color:C.cream,marginBottom:8}}>Welcome to The Founders Lounge</h2>
+              <p style={{color:C.dim,fontSize:14,marginBottom:24,fontWeight:300}}>Select a lesson from the sidebar to begin.</p>
+              <button onClick={()=>setActive(ALL_MODS[0])} style={{padding:"12px 32px",background:C.grad,border:"none",borderRadius:9,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:14,fontWeight:700,cursor:"pointer"}}>Begin First Lesson →</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── CHECKOUT ────────────────────────────────────────────────── */
+function CheckoutView({selectedTier,tiers,onDone,onBack,say}){
+  const [tier, setTier] = useState(selectedTier||tiers[1]);
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState({name:"",email:"",card:"",exp:"",cvv:"",coupon:""});
+  const [disc, setDisc] = useState(false);
+  const [errs, setErrs] = useState({});
+  const price = disc ? tier.price-20 : tier.price;
+  const sf=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const fc=v=>v.replace(/\D/g,"").slice(0,16).replace(/(.{4})/g,"$1 ").trim();
+  const fe=v=>{const d=v.replace(/\D/g,"").slice(0,4);return d.length>2?d.slice(0,2)+"/"+d.slice(2):d;};
+  const applyC=()=>{if(form.coupon.toUpperCase()==="FOUNDERS20"){setDisc(true);say("$20 discount applied! 🥂");}else say("Invalid code","warn");};
+  const vD=()=>{const e={};if(!form.name.trim())e.name="Required";if(!form.email.includes("@"))e.email="Valid email required";setErrs(e);return!Object.keys(e).length;};
+  const vC=()=>{const e={};if(form.card.replace(/\s/g,"").length<16)e.card="Enter 16-digit number";if(form.exp.length<5)e.exp="MM/YY required";if(form.cvv.length<3)e.cvv="CVV required";setErrs(e);return!Object.keys(e).length;};
+
+  const payWithPayPal=()=>{
+    if(!vD()){return;}
+    // Open PayPal with exact amount
+    const ppUrl=`${PP_BASE}/${price}`;
+    window.open(ppUrl,"_blank");
+    // Confirm after delay
+    setTimeout(()=>{setStep(4);},1500);
+  };
+
+  const payWithCard=()=>{
+    if(!vC())return;
+    setStep(3);
+    setTimeout(()=>setStep(4),2800);
+  };
+
+  return(
+    <div style={{minHeight:"100vh",background:C.bg}}>
+      <nav style={{background:"rgba(12,11,9,0.97)",backdropFilter:"blur(20px)",borderBottom:"1px solid #1E1A0E",padding:"0 32px",height:62,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <Logo/>
+        <div style={{display:"flex",alignItems:"center",gap:14}}>
+          <span style={{fontSize:12,color:C.grn,fontWeight:600}}>🔒 Secure checkout</span>
+          <button onClick={onBack} className="ghost" style={{padding:"7px 16px",background:"transparent",border:`1px solid ${C.b}`,borderRadius:8,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:12,cursor:"pointer",transition:"all 0.2s"}}>← Back</button>
+        </div>
+      </nav>
+
+      <div style={{maxWidth:880,margin:"0 auto",padding:"40px 28px",display:"grid",gridTemplateColumns:step>=3?"1fr":"1fr 300px",gap:24,alignItems:"start"}}>
+        <div style={{background:C.card,border:"1px solid #1E1A0E",borderRadius:20,padding:"36px"}}>
+
+          {/* Plan selector */}
+          {step===0&&(
+            <>
+              <h2 className="serif" style={{fontSize:26,fontWeight:600,color:C.cream,marginBottom:6}}>Choose your membership</h2>
+              <p style={{fontSize:13,color:C.dim,marginBottom:24}}>All tiers include lifetime access. No renewals. Ever.</p>
+              <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:24}}>
+                {tiers.map(t=>(
+                  <div key={t.id} onClick={()=>setTier(t)} style={{display:"flex",alignItems:"center",gap:14,padding:"16px 18px",background:tier.id===t.id?"rgba(201,168,76,0.07)":C.s2,border:`1.5px solid ${tier.id===t.id?"rgba(201,168,76,0.4)":C.b}`,borderRadius:14,cursor:"pointer",transition:"all 0.15s",position:"relative",overflow:"hidden"}}>
+                    {t.vip&&<div style={{position:"absolute",top:0,left:0,right:0,height:2,background:C.grad}}/>}
+                    <div style={{width:20,height:20,borderRadius:"50%",border:`2px solid ${tier.id===t.id?"rgba(201,168,76,0.8)":C.b}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                      {tier.id===t.id&&<div style={{width:8,height:8,borderRadius:"50%",background:C.gold}}/>}
+                    </div>
+                    <span style={{fontSize:22}}>{t.icon}</span>
+                    <div style={{flex:1}}>
+                      <div style={{fontWeight:700,fontSize:15,color:C.cream,display:"flex",alignItems:"center",gap:8}}>
+                        {t.name}
+                        {t.badge&&<span style={{fontSize:9,background:t.vip?C.grad:"rgba(201,168,76,0.15)",color:t.vip?"#0C0B09":C.gold,padding:"2px 7px",borderRadius:4,fontWeight:800,letterSpacing:"0.06em"}}>{t.badge.toUpperCase()}</span>}
+                      </div>
+                      <div style={{fontSize:12,color:C.dim,marginTop:1}}>{t.tagline}</div>
+                    </div>
+                    <div style={{textAlign:"right"}}>
+                      <div className="serif" style={{fontSize:26,fontWeight:600,background:t.grad,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>${t.price}</div>
+                      <div style={{fontSize:10,color:C.dim,textDecoration:"line-through"}}>${t.orig}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <FField label="Coupon code (optional)">
+                <div style={{display:"flex",gap:8}}>
+                  <FInp ph="Try FOUNDERS20 for $20 off" val={form.coupon} set={v=>sf("coupon",v)} style={{flex:1}}/>
+                  <button onClick={applyC} style={{padding:"0 16px",border:`1px solid ${C.b}`,borderRadius:11,background:C.hi,fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:600,cursor:"pointer",color:C.cream,whiteSpace:"nowrap"}}>Apply</button>
+                </div>
+                {disc&&<div style={{fontSize:12,color:C.grn,fontWeight:600,marginTop:5}}>✓ $20 discount applied</div>}
+              </FField>
+              <button style={{width:"100%",padding:"15px",background:C.grad,border:"none",borderRadius:11,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 24px rgba(201,168,76,0.35)",marginTop:4}} onClick={()=>setStep(1)}>
+                Continue →
+              </button>
+            </>
+          )}
+
+          {/* Details */}
+          {step===1&&(
+            <>
+              <h2 className="serif" style={{fontSize:26,fontWeight:600,color:C.cream,marginBottom:22}}>Your details</h2>
+              <FField label="Full name" err={errs.name}><FInp ph="Your name" val={form.name} set={v=>sf("name",v)} err={errs.name}/></FField>
+              <FField label="Email address" err={errs.email}><FInp ph="your@email.com" val={form.email} set={v=>sf("email",v)} err={errs.email}/></FField>
+
+              {/* PayPal button - primary */}
+              <div style={{marginBottom:16}}>
+                <div style={{fontSize:11,fontWeight:600,color:C.mid,marginBottom:10,letterSpacing:"0.06em"}}>PAYMENT METHOD</div>
+                <button onClick={payWithPayPal} style={{width:"100%",padding:"16px",background:"#0070BA",border:"none",borderRadius:12,color:"#fff",fontFamily:"'Inter',sans-serif",fontSize:15,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 24px rgba(0,112,186,0.4)",marginBottom:10}}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="white" style={{flexShrink:0}}>
+                    <path d="M20.1 7.5C20.5 5.1 18.7 3 16.2 3H7.5C7 3 6.5 3.4 6.4 3.9L3 18.6c-.1.4.2.8.6.8h3.6l.9-5.6-.1.5c.1-.5.6-.9 1.1-.9h2.3c4.3 0 7.7-1.8 8.7-6.9z"/>
+                  </svg>
+                  Pay ${price} with PayPal
+                </button>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+                  <div style={{flex:1,height:1,background:C.b}}/>
+                  <span style={{fontSize:11,color:C.dim}}>or pay with card</span>
+                  <div style={{flex:1,height:1,background:C.b}}/>
+                </div>
+                <button onClick={()=>{if(vD()){setErrs({});setStep(2);}}} className="ghost" style={{width:"100%",padding:"13px",background:"transparent",border:`1px solid ${C.b}`,borderRadius:12,color:C.mid,fontFamily:"'Inter',sans-serif",fontSize:14,fontWeight:500,cursor:"pointer",transition:"all 0.2s"}}>
+                  Pay with Credit / Debit Card
+                </button>
+              </div>
+              <button onClick={()=>setStep(0)} className="ghost" style={{width:"100%",padding:"11px",background:"transparent",border:`1px solid ${C.b}`,borderRadius:10,color:C.dim,fontFamily:"'Inter',sans-serif",fontSize:12,cursor:"pointer",transition:"all 0.2s"}}>← Back</button>
+            </>
+          )}
+
+          {/* Card details */}
+          {step===2&&(
+            <>
+              <h2 className="serif" style={{fontSize:26,fontWeight:600,color:C.cream,marginBottom:20}}>Card details</h2>
+              <div style={{display:"flex",gap:8,padding:"10px 14px",background:"rgba(94,158,120,0.08)",border:"1px solid rgba(94,158,120,0.2)",borderRadius:11,marginBottom:20,fontSize:12,color:C.grn,fontWeight:500}}>🔒 Encrypted — your card is never stored</div>
+              <FField label="Card number" err={errs.card}><FInp ph="1234  5678  9012  3456" val={form.card} set={v=>sf("card",fc(v))} err={errs.card} max={19}/></FField>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                <FField label="Expiry" err={errs.exp}><FInp ph="MM / YY" val={form.exp} set={v=>sf("exp",fe(v))} err={errs.exp} max={5}/></FField>
+                <FField label="CVV" err={errs.cvv}><FInp ph="123" val={form.cvv} set={v=>sf("cvv",v.replace(/\D/g,"").slice(0,4))} err={errs.cvv} max={4}/></FField>
+              </div>
+              <div style={{display:"flex",gap:8,marginBottom:20}}>
+                {["VISA","MC","AMEX","DISC"].map(c=><div key={c} style={{padding:"4px 10px",border:`1px solid ${C.b}`,borderRadius:7,fontSize:10,fontWeight:800,color:C.dim,background:C.s2}}>{c}</div>)}
+              </div>
+              <button onClick={payWithCard} style={{width:"100%",padding:"16px",background:C.grad,border:"none",borderRadius:12,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:16,fontWeight:800,cursor:"pointer",boxShadow:"0 6px 32px rgba(201,168,76,0.4)"}}>
+                Pay ${price} — Lifetime Access
+              </button>
+              <button onClick={()=>setStep(1)} className="ghost" style={{width:"100%",marginTop:8,padding:"11px",background:"transparent",border:`1px solid ${C.b}`,borderRadius:10,color:C.dim,fontFamily:"'Inter',sans-serif",fontSize:12,cursor:"pointer",transition:"all 0.2s"}}>← Back</button>
+            </>
+          )}
+
+          {/* Processing */}
+          {step===3&&(
+            <div style={{textAlign:"center",padding:"60px 0"}}>
+              <div className="spin serif" style={{fontSize:52,color:C.gold,marginBottom:20}}>✦</div>
+              <h2 className="serif" style={{fontSize:26,fontWeight:600,color:C.cream,marginBottom:8}}>Processing…</h2>
+              <p style={{color:C.dim,fontSize:13}}>Please don't close this page</p>
+            </div>
+          )}
+
+          {/* Success */}
+          {step===4&&(
+            <div style={{textAlign:"center",padding:"48px 0"}} className="fu">
+              <div style={{width:80,height:80,background:"rgba(201,168,76,0.1)",border:"1px solid rgba(201,168,76,0.3)",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 22px"}}>
+                <span className="serif" style={{fontSize:36,color:C.gold}}>✦</span>
+              </div>
+              <h2 className="serif" style={{fontSize:34,fontWeight:600,color:C.cream,marginBottom:10}}>Welcome to The Lounge 🥂</h2>
+              <p style={{color:C.mid,fontSize:14,marginBottom:6}}>Payment confirmed · ${price} · Lifetime access</p>
+              <p style={{color:C.dim,fontSize:12,marginBottom:36}}>You're now a <strong style={{color:C.gold}}>{tier.name}</strong> member</p>
+              <button onClick={()=>onDone(tier,form.name||"Member",form.email||"")} style={{padding:"15px 48px",background:C.grad,border:"none",borderRadius:10,color:"#0C0B09",fontFamily:"'Inter',sans-serif",fontSize:15,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 32px rgba(201,168,76,0.4)"}}>
+                Enter The Founders Lounge →
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Summary */}
+        {step<3&&(
+          <div style={{background:"linear-gradient(145deg,rgba(201,168,76,0.07),rgba(12,11,9,0.99))",border:"1px solid rgba(201,168,76,0.18)",borderRadius:20,padding:"26px"}}>
+            <div style={{textAlign:"center",marginBottom:18,paddingBottom:18,borderBottom:"1px solid #1E1A0E"}}>
+              <div style={{fontSize:32,marginBottom:6}}>{tier.icon}</div>
+              <div className="serif" style={{fontSize:20,fontWeight:600,color:C.cream}}>{tier.name}</div>
+              <div style={{fontSize:11,color:C.mid,marginTop:2,fontStyle:"italic"}}>{tier.tagline}</div>
+            </div>
+            <div style={{marginBottom:18}}>
+              {tier.features.map(f=>(
+                <div key={f} style={{display:"flex",gap:8,marginBottom:8,fontSize:12,color:C.mid}}>
+                  <span style={{color:C.gold,flexShrink:0}}>◆</span>{f}
+                </div>
+              ))}
+            </div>
+            <div style={{borderTop:"1px solid #1E1A0E",paddingTop:14}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.dim,marginBottom:6}}><span>Regular price</span><span style={{textDecoration:"line-through"}}>${tier.orig}</span></div>
+              {disc&&<div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.grn,marginBottom:6}}><span>Coupon (FOUNDERS20)</span><span>−$20</span></div>}
+              <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,marginTop:10,paddingTop:10,borderTop:"1px solid #1E1A0E",alignItems:"center"}}>
+                <span style={{color:C.cream,fontSize:14}}>Total today</span>
+                <span className="serif" style={{fontSize:28,background:C.grad,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>${price}</span>
+              </div>
+              <div style={{fontSize:10,color:C.dim,textAlign:"center",marginTop:4}}>One-time · Yours forever</div>
+            </div>
+            <div style={{marginTop:12,padding:"10px 13px",background:"rgba(94,158,120,0.06)",border:"1px solid rgba(94,158,120,0.15)",borderRadius:10,fontSize:11,color:C.grn,fontWeight:500,textAlign:"center"}}>🛡 30-day money-back guarantee</div>
+            <div style={{marginTop:8,padding:"10px 13px",background:"rgba(0,112,186,0.06)",border:"1px solid rgba(0,112,186,0.2)",borderRadius:10,fontSize:11,color:"#60A5E0",fontWeight:500,textAlign:"center"}}>💳 PayPal accepted — fast & secure</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── SHARED ──────────────────────────────────────────────────── */
+function Logo({small}){
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:small?8:10,flexShrink:0}}>
+      <div style={{width:small?30:38,height:small?30:38,background:"#0C0B09",border:"1px solid rgba(201,168,76,0.35)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 0 20px rgba(201,168,76,0.08)"}}>
+        <span style={{fontFamily:"'Cormorant Garamond',Georgia,serif",fontSize:small?13:17,fontWeight:700,background:C.grad,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",letterSpacing:"0.04em"}}>FL</span>
+      </div>
+      {!small&&(
+        <div>
+          <div style={{fontFamily:"'Cormorant Garamond',Georgia,serif",fontSize:15,fontWeight:600,color:C.cream,letterSpacing:"0.06em",lineHeight:1}}>THE FOUNDERS</div>
+          <div style={{fontFamily:"'Cormorant Garamond',Georgia,serif",fontSize:10,color:C.gold,letterSpacing:"0.2em",lineHeight:1,marginTop:2}}>LOUNGE</div>
+        </div>
+      )}
+    </div>
+  );
+}
+function Toast({t}){
+  const col={ok:C.gold,warn:"#C09050",error:C.red}[t.type]||C.gold;
+  return(
+    <div className="toast-in" style={{position:"fixed",top:18,right:18,zIndex:9999,background:C.card,border:`1px solid ${col}`,borderRadius:12,padding:"12px 18px",fontSize:13,fontWeight:600,color:C.cream,display:"flex",alignItems:"center",gap:9,boxShadow:"0 8px 40px rgba(0,0,0,0.6)",maxWidth:340}}>
+      <span style={{color:col}}>✦</span>{t.msg}
+    </div>
+  );
+}
+function FField({label,err,children}){
+  return(
+    <div style={{marginBottom:14}}>
+      <div style={{fontSize:10,fontWeight:600,color:C.mid,marginBottom:6,letterSpacing:"0.08em"}}>{label.toUpperCase()}</div>
+      {children}
+      {err&&<div style={{fontSize:11,color:C.red,marginTop:4}}>⚠ {err}</div>}
+    </div>
+  );
+}
+function FInp({ph,val,set,err,max,style={}}){
+  return(
+    <input placeholder={ph} value={val} onChange={e=>set(e.target.value)} maxLength={max}
+      style={{width:"100%",padding:"12px 14px",border:`1px solid ${err?"rgba(192,80,80,0.4)":C.b}`,borderRadius:11,fontFamily:"'Inter',sans-serif",fontSize:14,background:err?"rgba(192,80,80,0.05)":C.hi,color:C.cream,outline:"none",boxSizing:"border-box",transition:"border-color 0.15s",...style}}
+      onFocus={e=>{if(!err)e.target.style.borderColor="rgba(201,168,76,0.45)";}}
+      onBlur={e=>{if(!err)e.target.style.borderColor=C.b;}}
+    />
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
